@@ -44,11 +44,18 @@ mkdir -p "$WORK_DIR"
 echo "[$(date -u)] === Backup run start ==="
 
 # ─── Database dump ────────────────────────────────────────────────────
+# Find the Postgres container by IMAGE rather than name — Coolify names
+# user DBs with just a UUID (co9dd1q1g2dm5e3kyddqy34d), not a
+# postgresql-database- prefix, and we can't rely on either. Image match
+# works regardless of Coolify version / naming scheme.
+# Also exclude Coolify's internal DB (coolify-db) so we back up the
+# application DB, not Coolify's own.
 echo "[$(date -u)] Locating Postgres container..."
-PG_CONTAINER=$(docker ps --format '{{.Names}}' | grep -E '^postgresql-database-' | head -n1 || true)
+PG_CONTAINER=$(docker ps --format '{{.Names}}\t{{.Image}}' \
+  | awk -F'\t' '$2 ~ /postgres/ && $1 != "coolify-db" {print $1; exit}' || true)
 if [ -z "$PG_CONTAINER" ]; then
   echo "[$(date -u)] ERROR: no running Postgres container found. docker ps output:"
-  docker ps --format '  {{.Names}}'
+  docker ps --format '  {{.Names}} ({{.Image}})'
   exit 1
 fi
 echo "[$(date -u)] Using container: $PG_CONTAINER"
