@@ -89,6 +89,24 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { notifyRevalidate } = require('../../src/utils/revalidate');
+
+// Derive the Next.js cache tag for a bridge "type" (same mapping the
+// Strapi lifecycles use, so the tag matches what the web side set when
+// it fetched). Collections use pluralName, singletons use singularName.
+function endpointForBridgeType(strapi, type) {
+  const uid = TYPE_TO_UID[type];
+  if (!uid) return null;
+  try {
+    const model = strapi.getModel(uid);
+    const info = model && model.info;
+    if (!info) return null;
+    const name = model.kind === 'singleType' ? info.singularName : info.pluralName;
+    return name ? `/${name}` : null;
+  } catch {
+    return null;
+  }
+}
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
@@ -1176,6 +1194,16 @@ async function processFile(strapi, token, imagesFolderId, exportsFolderId, doneI
   // If any op fails, the whole file lands in errors with the failure
   // details per-op. Successful ops are NOT rolled back — each op is
   // committed as it runs.
+  // Track which content types got mutated so we can fire ONE revalidation
+  // per unique type after processing — not per-op. 72 article updates in a
+  // single batch = one revalidate call for /articles, not 72.
+  // Anna 17 Nov 2026: bridge writes bypass Strapi lifecycle hooks (uses
+  // strapi.db.query for published-version writes), so the normal lifecycle
+  // -> notifyRevalidate chain never fired. Site only refreshed when
+  // Next.js ISR TTL expired (up to 24h). Fix: call notifyRevalidate
+  // directly from the bridge after any mutating action.
+  const mutatedTypes = new Set();
+
   if (Array.isArray(parsed.operations)) {
     const ops = parsed.operations;
     if (ops.length === 0) throw new Error('operations array is empty');
@@ -1184,7 +1212,7 @@ async function processFile(strapi, token, imagesFolderId, exportsFolderId, doneI
     for (let i = 0; i < ops.length; i++) {
       const op = ops[i];
       try {
-        await applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, doneId, file, op);
+        await applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, doneId, file, op, mutatedTypes);
         successes++;
       } catch (err) {
         failures.push({
@@ -1196,6 +1224,7 @@ async function processFile(strapi, token, imagesFolderId, exportsFolderId, doneI
       }
     }
     strapi.log.info(`[drive-bridge] operations from "${file.name}": ${successes}/${ops.length} ok, ${failures.length} failed`);
+    await fireRevalidations(strapi, mutatedTypes, file.name);
     if (failures.length) {
       const lines = failures.slice(0, 10).map((f) => `  op[${f.index}] ${f.type || '?'}/${f.key || '?'}: ${f.error}`);
       const more = failures.length > 10 ? `\n...and ${failures.length - 10} more` : '';
@@ -1204,10 +1233,27 @@ async function processFile(strapi, token, imagesFolderId, exportsFolderId, doneI
     return;
   }
 
-  return applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, doneId, file, parsed);
+  await applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, doneId, file, parsed, mutatedTypes);
+  await fireRevalidations(strapi, mutatedTypes, file.name);
 }
 
-async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, doneId, file, parsed) {
+// Fire one Next.js revalidation per unique content type that was mutated
+// in this file. Failure is non-fatal: logged, never rethrown. We don't
+// want a transient Next.js hiccup to land the whole file in errors when
+// the Strapi writes already succeeded.
+async function fireRevalidations(strapi, mutatedTypes, fileName) {
+  if (!mutatedTypes || mutatedTypes.size === 0) return;
+  for (const type of mutatedTypes) {
+    const endpoint = endpointForBridgeType(strapi, type);
+    try {
+      await notifyRevalidate(strapi, ['*'], { endpoint });
+    } catch (err) {
+      strapi.log.warn(`[drive-bridge] revalidate ${type} (from "${fileName}") failed: ${err.message}`);
+    }
+  }
+}
+
+async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, doneId, file, parsed, mutatedTypes) {
   const type = String(parsed.type || '').toLowerCase();
   if (!TYPE_TO_UID[type]) {
     throw new Error(`type must be one of: ${Object.keys(TYPE_TO_UID).join(', ')} (got "${parsed.type}")`);
@@ -1215,6 +1261,7 @@ async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, don
 
   const action = String(parsed.action || 'create').toLowerCase();
   const isSingle = !!TYPE_IS_SINGLE_TYPE[type];
+  const markMutated = () => { if (mutatedTypes) mutatedTypes.add(type); };
 
   // ─── export — write entry(ies) to Drive as JSON ───
   if (action === 'export' || action === 'read') {
@@ -1288,6 +1335,7 @@ async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, don
     const op = action === 'unpublish' ? unpublishStrapiEntry : publishStrapiEntry;
     if (isSingle) {
       const result = await op(strapi, type, null);
+      markMutated();
       strapi.log.info(`[drive-bridge] ${action} ${type} (single-type) ok (documentId=${result?.documentId})`);
       return;
     }
@@ -1297,6 +1345,7 @@ async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, don
       throw new Error(`"${action}" requires one of: "${keyField}", "documentId", or "id"`);
     }
     const result = await op(strapi, type, keyValue);
+    markMutated();
     strapi.log.info(`[drive-bridge] ${action} ${type}/${keyValue} ok (documentId=${result?.documentId})`);
     return;
   }
@@ -1345,10 +1394,12 @@ async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, don
 
     if (isSingle) {
       const result = await updateSingleTypeEntry(strapi, type, { [fieldName]: newValue });
+      markMutated();
       strapi.log.info(`[drive-bridge] append ${type}.${fieldName} (single-type): added ${appendData.length} items, total now ${newValue.length}, from "${file.name}" documentId=${result?.documentId}`);
     } else {
       const keyValue = await resolveEnvelopeToKey(strapi, type, parsed);
       const updated = await updateStrapiEntry(strapi, type, keyValue, { [fieldName]: newValue });
+      markMutated();
       strapi.log.info(`[drive-bridge] append ${type}/${keyValue}.${fieldName}: added ${appendData.length} items, total now ${newValue.length}, from "${file.name}" documentId=${updated?.documentId}`);
     }
     return;
@@ -1399,6 +1450,7 @@ async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, don
       throw new Error(`action must be one of: create, update, unpublish, publish, export, append (got "${action}")`);
     }
     const result = await updateSingleTypeEntry(strapi, type, resolvedData);
+    markMutated();
     strapi.log.info(`[drive-bridge] ${action} ${type} (single-type) documentId=${result?.documentId} from "${file.name}"`);
     return;
   }
@@ -1413,6 +1465,7 @@ async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, don
     }
     const created = await createStrapiEntry(strapi, type, resolvedData);
     const createdKey = created?.[keyField] || created?.slug;
+    markMutated();
     strapi.log.info(`[drive-bridge] created ${type} ${keyField}=${createdKey} documentId=${created?.documentId} from "${file.name}"`);
     return;
   }
@@ -1424,6 +1477,7 @@ async function applyEnvelope(strapi, token, imagesFolderId, exportsFolderId, don
       throw new Error(`"update" requires one of: "${keyField}", "documentId", or "id" at the top level`);
     }
     const updated = await updateStrapiEntry(strapi, type, keyValue, resolvedData);
+    markMutated();
     strapi.log.info(`[drive-bridge] updated ${type}/${keyValue} documentId=${updated?.documentId} from "${file.name}"`);
     return;
   }
