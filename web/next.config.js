@@ -64,6 +64,22 @@ const nextConfig = {
         destination: '/p/work-with-anna',
         permanent: true,
       },
+      // 29 Nov 2026: Anna rebuilt Community + The Returning Circle as
+      // Page Builder entries (/p/community, /p/the-returning-circle).
+      // The old /community pages had blank images and are superseded.
+      // 301s preserve SEO + Google-indexed links + any bookmarks.
+      // Child pages under /community (reset-room, events, resources)
+      // are NOT redirected — they stay as separate pages.
+      {
+        source: '/community',
+        destination: '/p/community',
+        permanent: true,
+      },
+      {
+        source: '/community/the-returning-circle',
+        destination: '/p/the-returning-circle',
+        permanent: true,
+      },
     ];
   },
 };

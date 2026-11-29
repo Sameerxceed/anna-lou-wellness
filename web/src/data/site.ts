@@ -169,18 +169,18 @@ export const navigation: NavItem[] = [
     ],
   },
   {
-    label: "Community", href: "/community", colour: "#231F20",
+    label: "Community", href: "/p/community", colour: "#231F20",
     children: [
-      { label: "The Returning Circle", href: "/community/the-returning-circle" },
+      { label: "The Returning Circle", href: "/p/the-returning-circle" },
       { label: "The Reset Room", href: "/community/reset-room" },
       { label: "Events Calendar", href: "/community/events" },
       { label: "Resource Library", href: "/community/resources" },
     ],
   },
   {
-    label: "About", href: "/about", colour: "#231F20",
+    label: "About", href: "/p/about-1", colour: "#231F20",
     children: [
-      { label: "Anna's Story", href: "/about" },
+      { label: "Anna's Story", href: "/p/about-1" },
       { label: "Client Stories", href: "/testimonials" },
       { label: "Practitioners", href: "/practitioners" },
       { label: "Press", href: "/about/press" },
@@ -201,8 +201,8 @@ export const footerLinks: FooterLinks = {
   connect: [
     { label: "Work with Anna", href: "/p/work-with-anna" },
     { label: "Shop", href: "/shop" },
-    { label: "Community", href: "/community" },
-    { label: "About", href: "/about" },
+    { label: "Community", href: "/p/community" },
+    { label: "About", href: "/p/about-1" },
     { label: "Contact", href: "/contact" },
   ],
 };

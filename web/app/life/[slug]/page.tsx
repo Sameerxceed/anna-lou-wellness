@@ -163,7 +163,14 @@ export default async function ArticlePage({ params, searchParams }: PageProps) {
               <div className="article-related-grid">
                 {related.map(r => (
                   <Link key={r.slug} href={`/life/${r.slug}`} className="article-related-card">
-                    <div className="article-related-img" style={{ background: 'linear-gradient(160deg,#f5e6c8,#e8d4aa)' }} />
+                    <div
+                      className="article-related-img"
+                      style={{
+                        backgroundImage: `url('${r.heroImage || getStockImage('life', r.slug)}')`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }}
+                    />
                     <p className="article-related-name">{r.title}</p>
                   </Link>
                 ))}
