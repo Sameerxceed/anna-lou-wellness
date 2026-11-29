@@ -56,6 +56,66 @@ export async function fetchAPI<T = any>(
   return res.json();
 }
 
+// ═══ Stale-while-revalidate wrapper ═══
+//
+// Problem this solves: getters like getNavigation / getSiteSettings used to
+// `try { fetch } catch { return hardcodedFallback }`. After a deploy, Next.js
+// ISR wipes its cache, and if Strapi was slow to warm up, that first request
+// would hit the catch path and Next.js would cache the hardcoded fallback for
+// 24h. Editors would make CMS changes, fire a revalidate, Next.js would re-
+// render — but the underlying constant hadn't changed, so the stale fallback
+// just got re-cached. The "menu reverted after deploy" bug class.
+//
+// Fix: on any fetch failure, retry with short backoff (handles the common
+// Strapi cold-start case, 2-3s to warm). If still failing, serve the last-
+// known-good response cached in this Node process. Only fall through to the
+// caller's hardcoded fallback if we have LITERALLY NEVER had a good response
+// in this process lifetime (fresh boot + Strapi down). When we do serve a
+// stale or fallback response, call noStore() so Next.js doesn't cache it for
+// 24h — the very next request will try again.
+//
+// Module-level map persists for the lifetime of the Node process. In
+// Coolify's long-running container this is hours-to-days; survives deploys
+// via the lastGood cache only if it survives the process restart, which it
+// doesn't — so the first post-deploy request is the only vulnerable window,
+// and even then the 3-attempt retry usually catches a warm Strapi.
+const lastGoodByKey = new Map<string, unknown>();
+
+export async function fetchAPIWithStale<T = any>(
+  endpoint: string,
+  params: Record<string, string> = {},
+  options: { cacheKey?: string } = {},
+): Promise<T> {
+  const cacheKey = options.cacheKey
+    ?? `${endpoint}?${new URLSearchParams(params).toString()}`;
+
+  // Attempts at t=0ms, t=500ms, t=1500ms. Worst-case 2s wait before we fall
+  // back to serving stale. Longer than that and the user-perceived load
+  // starts hurting more than the stale data would.
+  const delays = [0, 500, 1500];
+  let lastError: unknown;
+  for (const delay of delays) {
+    if (delay) await new Promise((r) => setTimeout(r, delay));
+    try {
+      const result = await fetchAPI<T>(endpoint, params);
+      lastGoodByKey.set(cacheKey, result);
+      return result;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  if (lastGoodByKey.has(cacheKey)) {
+    // Serve last-known-good but tell Next.js not to cache this stale render.
+    // Next request has another chance to hit a warm Strapi.
+    const { unstable_noStore } = await import('next/cache');
+    unstable_noStore();
+    return lastGoodByKey.get(cacheKey) as T;
+  }
+
+  throw lastError;
+}
+
 // ═══ Media helpers (Strapi 5 flat format) ═══
 
 export type MediaSize = 'thumbnail' | 'small' | 'medium' | 'large' | 'xlarge' | 'original';

@@ -6,7 +6,8 @@
  * Caching is handled by Next.js ISR via the fetch `next: { revalidate }` option in strapi.ts.
  */
 
-import { fetchAPI, mediaUrl, mediaUrls } from './strapi';
+import { fetchAPI, fetchAPIWithStale, mediaUrl, mediaUrls } from './strapi';
+import { unstable_noStore as noStore } from 'next/cache';
 
 // ═══════════════════════════════════════════════════════════════════
 // richContent — resolve a Strapi richtext field to blocks-or-string
@@ -121,11 +122,14 @@ export interface UpsellRef {
 // ═══ PRODUCTS ═══
 export async function getProducts(): Promise<Product[]> {
   try {
-    const { data } = await fetchAPI('/products', {
+    const { data } = await fetchAPIWithStale('/products', {
       populate: '*',
       'pagination[limit]': '100',
     });
-    if (!data?.length) return fallbackProducts;
+    if (!data?.length) {
+      noStore();
+      return fallbackProducts;
+    }
     return data.map((d: any) => ({
       id: d.id,
       name: d.name,
@@ -148,6 +152,10 @@ export async function getProducts(): Promise<Product[]> {
       seoDescription: d.seo_description || '',
     }));
   } catch {
+    // Reached only if Strapi has NEVER returned successfully in this
+    // process lifetime. noStore prevents Next.js caching the fallback
+    // for 24h — next request retries.
+    noStore();
     return fallbackProducts;
   }
 }
@@ -194,15 +202,19 @@ export async function getHomepageFeaturedProducts(limit: number = 3): Promise<Ho
 
 export async function getCategories(): Promise<Category[]> {
   try {
-    const { data } = await fetchAPI('/product-categories', {
+    const { data } = await fetchAPIWithStale('/product-categories', {
       'sort': 'sort_order:asc',
     });
-    if (!data?.length) return fallbackCategories;
+    if (!data?.length) {
+      noStore();
+      return fallbackCategories;
+    }
     return [
       { name: 'All', slug: 'all' },
       ...data.map((d: any) => ({ name: d.name, slug: d.slug })),
     ];
   } catch {
+    noStore();
     return fallbackCategories;
   }
 }
@@ -314,8 +326,11 @@ export interface DiscoveryCallBlock {
 
 export async function getContactInfo(): Promise<SiteSettings & { discoveryCall: DiscoveryCallBlock | null }> {
   try {
-    const { data: d } = await fetchAPI('/contact-page', { populate: '*' });
-    if (!d) return { ...fallbackSiteSettings, discoveryCall: null };
+    const { data: d } = await fetchAPIWithStale('/contact-page', { populate: '*' });
+    if (!d) {
+      noStore();
+      return { ...fallbackSiteSettings, discoveryCall: null };
+    }
 
     // Discovery Call block is opt-in: only rendered if the CMS has a
     // Calendly URL + headline. If either is missing, the whole block
@@ -346,6 +361,7 @@ export async function getContactInfo(): Promise<SiteSettings & { discoveryCall: 
       discoveryCall,
     };
   } catch {
+    noStore();
     return { ...fallbackSiteSettings, discoveryCall: null };
   }
 }
@@ -363,8 +379,11 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     // (Strapi populate=* round-trip). Reverted to default 24h ISR +
     // hook-based bust — same pattern every other single-type uses.
     // On any regression: restore { noCache: true } here as third arg.
-    const { data: d } = await fetchAPI('/site-settings', { populate: '*' });
-    if (!d) return fallbackSiteSettings;
+    const { data: d } = await fetchAPIWithStale('/site-settings', { populate: '*' });
+    if (!d) {
+      noStore();
+      return fallbackSiteSettings;
+    }
     return {
       ...fallbackSiteSettings,
       siteName: d.site_name || fallbackSiteSettings.siteName,
@@ -399,6 +418,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       pinterestSiteVerification: d.pinterest_site_verification || '',
     };
   } catch {
+    noStore();
     return fallbackSiteSettings;
   }
 }
@@ -478,13 +498,16 @@ export async function getNavigation(): Promise<NavItem[]> {
     // max-subcategories cap that BOTH the dropdown AND the section page tabs
     // respect. Anna edits one field in Site Settings → both places update.
     const [navRes, categoriesBySection, siteSettings, shopCategories] = await Promise.all([
-      fetchAPI('/navigation', { 'populate[items][populate]': '*' }),
+      fetchAPIWithStale('/navigation', { 'populate[items][populate]': '*' }),
       fetchCategoriesBySection(),
       getSiteSettings(),
       getShopCategoryTree(),
     ]);
     const items = (navRes?.data as { items?: unknown[] } | null)?.items;
-    if (!Array.isArray(items) || items.length === 0) return fallbackNavigation;
+    if (!Array.isArray(items) || items.length === 0) {
+      noStore();
+      return fallbackNavigation;
+    }
     const MAX_DROPDOWN_CHILDREN = siteSettings.maxSubcategoriesPerMenu || 4;
 
     return items.map((raw) => {
@@ -531,6 +554,7 @@ export async function getNavigation(): Promise<NavItem[]> {
       };
     });
   } catch {
+    noStore();
     return fallbackNavigation;
   }
 }
