@@ -39,7 +39,7 @@ export async function GET() {
   ]);
 
   const title = settings?.siteName || 'Anna Lou Wellness';
-  const description = settings?.seoDescription || 'A magazine for women coming back to themselves. Honest writing, somatic practice, and quiet rituals from Anna Lou Scaife.';
+  const description = settings?.seoDescription || 'A magazine for people coming back to themselves. Honest writing, somatic practice, and quiet rituals from Anna Lou Scaife.';
   const now = new Date().toUTCString();
 
   // Sort newest first

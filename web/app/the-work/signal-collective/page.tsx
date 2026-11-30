@@ -9,8 +9,8 @@ import { mediaUrl } from '@/lib/strapi';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'The Signal Collective | Somatic Coaching Mastermind for Women',
-  description: 'A small-group mastermind for women doing the inner work alongside building real lives and businesses. Six months, group plus 1:1. By application.',
+  title: 'The Signal Collective | Somatic Coaching Mastermind',
+  description: 'A small-group mastermind for people doing the inner work alongside building real lives and businesses. Six months, group plus 1:1. By application.',
   alternates: { canonical: '/the-work/signal-collective' },
 };
 
@@ -44,7 +44,7 @@ export default async function SignalCollectivePage() {
 
   return (
     <>
-      <ServiceSchema name="The Signal Collective" description="Six-month mastermind for women doing inner work alongside building real lives and businesses. Group plus 1:1." url="/the-work/signal-collective" />
+      <ServiceSchema name="The Signal Collective" description="Six-month mastermind for people doing inner work alongside building real lives and businesses. Group plus 1:1." url="/the-work/signal-collective" />
       <BreadcrumbSchema items={[{ name: 'Home', href: '/' }, { name: 'Work with Anna', href: '/the-work' }, { name: 'Signal Collective', href: '/the-work/signal-collective' }]} />
       <style dangerouslySetInnerHTML={{ __html: pageStyles }} />
 

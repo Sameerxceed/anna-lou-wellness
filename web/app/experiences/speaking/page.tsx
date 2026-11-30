@@ -12,7 +12,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Speaking | Keynotes, Panels, Online Events',
-  description: 'Anna Lou speaks on the nervous system, somatic coaching, women rebuilding from burnout, and the inner work of leadership. Online and in person.',
+  description: 'Anna Lou speaks on the nervous system, somatic coaching, rebuilding from burnout, and the inner work of leadership. Online and in person.',
   alternates: { canonical: '/experiences/speaking' },
 };
 
@@ -36,7 +36,7 @@ export default async function SpeakingPage() {
 
   return (
     <>
-      <ServiceSchema name="Speaking" description="Keynotes, panels, fireside chats on the nervous system, somatic coaching, women rebuilding from burnout, and the inner work of leadership." url="/experiences/speaking" />
+      <ServiceSchema name="Speaking" description="Keynotes, panels, fireside chats on the nervous system, somatic coaching, rebuilding from burnout, and the inner work of leadership." url="/experiences/speaking" />
       <BreadcrumbSchema items={[{ name: 'Home', href: '/' }, { name: 'Experiences', href: '/experiences' }, { name: 'Speaking', href: '/experiences/speaking' }]} />
       <style dangerouslySetInnerHTML={{ __html: pageStyles }} />
 

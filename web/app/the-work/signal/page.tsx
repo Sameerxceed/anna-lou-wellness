@@ -10,7 +10,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Signal | 12-Week 1:1 Somatic Coaching | Trauma-Informed',
-  description: 'Twelve weeks of 1:1 somatic coaching with Anna Lou. The deeper container for women rebuilding the relationship with their own inner guidance system. £3,000.',
+  description: 'Twelve weeks of 1:1 somatic coaching with Anna Lou. The deeper container for people rebuilding the relationship with their own inner guidance system. £3,000.',
   alternates: { canonical: '/the-work/signal' },
 };
 
@@ -45,7 +45,7 @@ export default async function SignalPage() {
   const stripeSlug = cms?.pricePence && cms.pricePence > 0 ? 'signal' : undefined;
   return (
     <>
-      <ServiceSchema name="Signal" description="Twelve weeks of 1:1 somatic coaching for women rebuilding the relationship with their own inner guidance system." url="/the-work/signal" price="3000" reviews={reviews.map((r) => ({ reviewerName: r.reviewerName || 'Anonymous', quote: r.quote, rating: 5 } as ReviewInput))} />
+      <ServiceSchema name="Signal" description="Twelve weeks of 1:1 somatic coaching for people rebuilding the relationship with their own inner guidance system." url="/the-work/signal" price="3000" reviews={reviews.map((r) => ({ reviewerName: r.reviewerName || 'Anonymous', quote: r.quote, rating: 5 } as ReviewInput))} />
       <BreadcrumbSchema items={[{ name: 'Home', href: '/' }, { name: 'Work with Anna', href: '/the-work' }, { name: 'Signal', href: '/the-work/signal' }]} />
       <ProgrammePage {...props} stripeSlug={stripeSlug} />
       <ReviewsSection reviews={reviews} title="From Signal alumnae" kicker="Reviews" kickerColour="#6E3A5A" />

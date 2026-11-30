@@ -26,7 +26,7 @@ export function WebSiteSchema() {
     name: 'Anna Lou Wellness',
     alternateName: 'ALW',
     url: SITE_URL,
-    description: 'Coaching, healing, and transformation for women ready to step into a more aligned version of themselves.',
+    description: 'Coaching, healing and transformation for people ready to step into a more aligned version of themselves.',
     publisher: { '@type': 'Organization', name: 'Anna Lou Wellness' },
     inLanguage: 'en-GB',
   };

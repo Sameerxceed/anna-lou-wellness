@@ -11,7 +11,7 @@ export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'The Reset Room | Monthly Somatic Membership',
-  description: 'A monthly membership for women rebuilding the relationship with their own inner guidance system. Private podcast, monthly live call, signature journeys vault. £25/month.',
+  description: 'A monthly membership for people rebuilding the relationship with their own inner guidance system. Private podcast, monthly live call, signature journeys vault. £25/month.',
   alternates: { canonical: '/community/reset-room' },
   openGraph: {
     title: 'The Reset Room — Anna Lou Wellness',
