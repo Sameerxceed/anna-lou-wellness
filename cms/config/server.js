@@ -14,17 +14,4 @@ module.exports = ({ env }) => ({
     enabled: env.bool('CRON_ENABLED', true),
     tasks: cronTasks,
   },
-  // Native MCP server (ships with Strapi 5.47+). Mounted at /mcp.
-  // Streamable HTTP transport, Bearer admin-token auth, per-token RBAC.
-  //
-  // Gated behind env flag so we can disable without a code change:
-  //   MCP_ENABLED=true   → server exposes /mcp, listens for Claude connections
-  //   MCP_ENABLED=false  → server returns 404 at /mcp (kill switch)
-  //
-  // Default: enabled. During soft-launch (22-26 Dec) if anything goes wrong
-  // set MCP_ENABLED=false on the Coolify container, restart, and Anna's
-  // Claude is blocked but her Strapi admin + Drive bridge both keep working.
-  mcp: {
-    enabled: env.bool('MCP_ENABLED', true),
-  },
 });
