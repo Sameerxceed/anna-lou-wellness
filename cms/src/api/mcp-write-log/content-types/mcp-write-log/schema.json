@@ -1,0 +1,58 @@
+{
+  "kind": "collectionType",
+  "collectionName": "mcp_write_logs",
+  "info": {
+    "singularName": "mcp-write-log",
+    "pluralName": "mcp-write-logs",
+    "displayName": "MCP Write Log",
+    "description": "[NOT EDITABLE] Automatic audit log of every MCP tool invocation. One row per tool call: who called (token), what tool, args, result, latency. Retained 90 days. Used for soft-launch monitoring and incident forensics."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "token_name": {
+      "type": "string",
+      "required": true,
+      "description": "[WHO · admin token display name, e.g. 'mcp-anna']"
+    },
+    "tool_name": {
+      "type": "string",
+      "required": true,
+      "description": "[WHAT · tool invoked, e.g. 'article.update' or 'resolve_by_slug']"
+    },
+    "target_uid": {
+      "type": "string",
+      "description": "[OPTIONAL · target Strapi UID if applicable, e.g. 'api::article.article']"
+    },
+    "target_document_id": {
+      "type": "string",
+      "description": "[OPTIONAL · resolved documentId if the tool touched a specific entry]"
+    },
+    "args_json": {
+      "type": "text",
+      "description": "[FULL INPUT · JSON-serialized tool args, truncated to 10 KB]"
+    },
+    "result_status": {
+      "type": "enumeration",
+      "enum": ["ok", "error"],
+      "required": true,
+      "description": "[OUTCOME · ok or error]"
+    },
+    "error_message": {
+      "type": "text",
+      "description": "[OPTIONAL · error message if result_status = error]"
+    },
+    "latency_ms": {
+      "type": "integer",
+      "required": true,
+      "description": "[HOW LONG · tool handler execution time in milliseconds]"
+    },
+    "created_at": {
+      "type": "datetime",
+      "required": true,
+      "description": "[WHEN · tool invocation timestamp]"
+    }
+  }
+}
