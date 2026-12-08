@@ -1,0 +1,48 @@
+{
+  "kind": "collectionType",
+  "collectionName": "mcp_write_logs",
+  "info": {
+    "singularName": "mcp-write-log",
+    "pluralName": "mcp-write-logs",
+    "displayName": "MCP Write Log",
+    "description": "[NOT EDITABLE] Automatic audit log of every MCP tool invocation. Retained 90 days."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "token_name": {
+      "type": "string",
+      "description": "[WHO - admin token display name, e.g. mcp-anna]"
+    },
+    "tool_name": {
+      "type": "string",
+      "description": "[WHAT - tool invoked, e.g. article.update]"
+    },
+    "target_uid": {
+      "type": "string",
+      "description": "[WHERE - target Strapi UID if applicable]"
+    },
+    "target_document_id": {
+      "type": "string",
+      "description": "[WHICH - resolved documentId if the tool touched a specific entry]"
+    },
+    "args_json": {
+      "type": "text",
+      "description": "[INPUT - JSON tool args, truncated 10 KB]"
+    },
+    "result_status": {
+      "type": "string",
+      "description": "[OUTCOME - ok or error]"
+    },
+    "error_message": {
+      "type": "text",
+      "description": "[OPTIONAL - error message if status is error]"
+    },
+    "latency_ms": {
+      "type": "integer",
+      "description": "[TIMING - tool handler execution time in milliseconds]"
+    }
+  }
+}
