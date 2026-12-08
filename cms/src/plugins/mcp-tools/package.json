@@ -1,0 +1,13 @@
+{
+  "name": "strapi-plugin-mcp-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ALW-specific MCP tools extending Strapi's native MCP server.",
+  "strapi": {
+    "name": "mcp-tools",
+    "displayName": "MCP Tools (ALW)",
+    "description": "Custom MCP tools for Anna Lou Wellness",
+    "kind": "plugin"
+  },
+  "main": "./strapi-server.js"
+}

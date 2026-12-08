@@ -16,4 +16,12 @@ module.exports = ({ env }) => ({
       },
     },
   },
+  // Local plugin: custom MCP tools layered on top of Strapi's native MCP.
+  // The plugin is defensive — if native MCP (strapi.ai.mcp) is unavailable
+  // or MCP_ENABLED is false, it registers zero tools and logs a skip
+  // message. Safe to leave enabled whether or not MCP is on.
+  'mcp-tools': {
+    enabled: true,
+    resolve: './src/plugins/mcp-tools',
+  },
 });
