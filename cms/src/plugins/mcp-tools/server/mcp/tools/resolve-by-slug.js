@@ -6,6 +6,7 @@
  */
 
 const { uidForType, keyFieldForType, isSingleType } = require('../types.js');
+const { MCP_ACTIONS } = require('../permissions.js');
 
 module.exports = {
   name: 'resolve_by_slug',
@@ -14,6 +15,7 @@ module.exports = {
       name: 'resolve_by_slug',
       title: 'Resolve by slug',
       description: 'Look up documentId by slug (or name for practitioners). Returns null if not found. Supported types: article, experience, page, product, vault-journey, programme, experience-page, practitioner, faq, testimonial, decoder-quiz-page.',
+      auth: { policies: [{ action: MCP_ACTIONS.USE }] },
       resolveInputSchema: () => ({
         type: 'object',
         properties: {

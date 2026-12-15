@@ -5,6 +5,8 @@
  * Ported from drive-bridge.js:resolveRelationReferences.
  */
 
+const { MCP_ACTIONS } = require('../permissions.js');
+
 const RELATION_FIELD_TO_UID = {
   'category': 'api::article-category.article-category',
   'additional_categories': 'api::article-category.article-category',
@@ -20,6 +22,7 @@ module.exports = {
       name: 'resolve_relation_by_slug',
       title: 'Resolve relation by slug',
       description: 'For a relation field name and slug(s), return documentId(s) to use when writing. Supported fields: category, additional_categories, product_category, tags, author.',
+      auth: { policies: [{ action: MCP_ACTIONS.USE }] },
       resolveInputSchema: () => ({
         type: 'object',
         properties: {

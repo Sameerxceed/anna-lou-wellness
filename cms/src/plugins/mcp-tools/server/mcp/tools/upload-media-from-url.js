@@ -5,6 +5,8 @@
  * Ported from drive-bridge.js:uploadUrlToStrapi.
  */
 
+const { MCP_ACTIONS } = require('../permissions.js');
+
 const MAX_BYTES = 10 * 1024 * 1024;
 const TIMEOUT_MS = 10000;
 
@@ -15,6 +17,7 @@ module.exports = {
       name: 'upload_media_from_url',
       title: 'Upload media from URL',
       description: 'Download image/video/PDF from URL and upload to Strapi media library. Returns media id. Max 10 MB. Allowed: image/*, video/*, application/pdf.',
+      auth: { policies: [{ action: MCP_ACTIONS.USE }] },
       resolveInputSchema: () => ({
         type: 'object',
         properties: {

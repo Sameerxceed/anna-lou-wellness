@@ -13,8 +13,19 @@ module.exports = {
     // Nothing to do at register time. Native MCP service isn't ready yet.
   },
 
-  bootstrap({ strapi }) {
+  async bootstrap({ strapi }) {
     try {
+      // Register our custom permission action FIRST so it appears in
+      // the admin token UI. Must happen whether or not native MCP is
+      // enabled, since Strapi boots the permission registry once at
+      // startup.
+      try {
+        const { registerMcpPermissions } = require('./server/mcp/permissions.js');
+        await registerMcpPermissions(strapi);
+      } catch (permErr) {
+        strapi.log.warn(`[mcp-tools] permission pre-register skipped: ${permErr.message}`);
+      }
+
       // Check native MCP availability. Null-safe at every step.
       if (!strapi || !strapi.ai || !strapi.ai.mcp) {
         strapi.log && strapi.log.info('[mcp-tools] strapi.ai.mcp not present — skipping');

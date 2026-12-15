@@ -6,6 +6,7 @@
  */
 
 const { uidForType, keyFieldForType, isSingleType } = require('../types.js');
+const { MCP_ACTIONS } = require('../permissions.js');
 
 module.exports = {
   name: 'append_to_blocks_field',
@@ -14,6 +15,7 @@ module.exports = {
       name: 'append_to_blocks_field',
       title: 'Append to blocks/array field',
       description: 'Append nodes to an array-shaped field (body_v2, description_v2, repeatable components) without resending the whole field.',
+      auth: { policies: [{ action: MCP_ACTIONS.USE }] },
       resolveInputSchema: () => ({
         type: 'object',
         properties: {

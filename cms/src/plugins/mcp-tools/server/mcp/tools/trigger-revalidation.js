@@ -7,6 +7,7 @@
  */
 
 const { uidForType, TYPE_TO_UID } = require('../types.js');
+const { MCP_ACTIONS } = require('../permissions.js');
 
 module.exports = {
   name: 'trigger_revalidation',
@@ -15,6 +16,7 @@ module.exports = {
       name: 'trigger_revalidation',
       title: 'Trigger Next.js revalidation',
       description: 'Flush live site cache for a content type so edits appear immediately. Harmless if lifecycle hooks already fired. Pass type=* to flush site-wide.',
+      auth: { policies: [{ action: MCP_ACTIONS.USE }] },
       resolveInputSchema: () => ({
         type: 'object',
         properties: { type: { type: 'string' } },

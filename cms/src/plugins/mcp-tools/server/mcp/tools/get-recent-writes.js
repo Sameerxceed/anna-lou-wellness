@@ -4,6 +4,8 @@
  * get_recent_writes — read the MCP write log.
  */
 
+const { MCP_ACTIONS } = require('../permissions.js');
+
 module.exports = {
   name: 'get_recent_writes',
   register(registerTool, strapi) {
@@ -11,6 +13,7 @@ module.exports = {
       name: 'get_recent_writes',
       title: 'Get recent MCP writes',
       description: 'Read recent entries from the MCP write log (90-day retention). Filter by token_name, tool_name, result_status, time window hours.',
+      auth: { policies: [{ action: MCP_ACTIONS.USE }] },
       resolveInputSchema: () => ({
         type: 'object',
         properties: {
