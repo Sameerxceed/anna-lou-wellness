@@ -8,6 +8,4 @@ dist/
 .env.production
 *.log
 .DS_Store
-# package-lock.json intentionally tracked - see commit message where it was added.
-# Pinning transitive deps prevents the admin-UI drift we hit on 30 Dec 2026
-# where a fresh npm install pulled broken @strapi/admin internals.
+package-lock.json
